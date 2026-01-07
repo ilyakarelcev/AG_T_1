@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mood Diary</title>
+    <link rel="stylesheet" href="styles.css">
+    <!-- Google Fonts for a premium look -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&display=swap" rel="stylesheet">
+</head>
+<body>
+
+    <div class="container">
+        <h1>Дневник</h1>
+        
+        <div class="input-group">
+            <input type="text" id="noteInput" placeholder="Текст заметки..." autocomplete="off">
+            <input type="number" id="scoreInput" placeholder="Число">
+            <div class="checkbox-wrapper">
+                <input type="checkbox" id="statusInput">
+                <label for="statusInput">Галочка</label>
+            </div>
+            <button id="sendBtn">Отправить</button>
+        </div>
+
+        <div id="entriesList" class="entries-list">
+            <!-- Entries will appear here -->
+            <div class="loading">Загрузка данных...</div>
+        </div>
+    </div>
+
+    <!-- Main Application Logic (and Firebase init inside) -->
+    <script type="module" src="app.js"></script>
+</body>
+</html>
