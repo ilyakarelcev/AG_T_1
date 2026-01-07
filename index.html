@@ -1,35 +1,60 @@
 <!DOCTYPE html>
 <html lang="ru">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Mood Diary</title>
+    <title>Chat App</title>
     <link rel="stylesheet" href="styles.css">
-    <!-- Google Fonts for a premium look -->
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&display=swap" rel="stylesheet">
 </head>
+
 <body>
 
-    <div class="container">
-        <h1>Дневник</h1>
-        
-        <div class="input-group">
-            <input type="text" id="noteInput" placeholder="Текст заметки..." autocomplete="off">
-            <input type="number" id="scoreInput" placeholder="Число">
-            <div class="checkbox-wrapper">
-                <input type="checkbox" id="statusInput">
-                <label for="statusInput">Галочка</label>
+    <div class="app-container">
+
+        <!-- Header: Identity Settings -->
+        <div class="identity-panel">
+            <input type="text" id="usernameInput" placeholder="Ваше имя" autocomplete="off">
+            <div class="color-picker" id="colorPicker">
+                <!-- Colors injected by JS or hardcoded below -->
+                <div class="color-option" data-color="#ffadad" style="background: #ffadad;"></div>
+                <div class="color-option" data-color="#ffd6a5" style="background: #ffd6a5;"></div>
+                <div class="color-option" data-color="#fdffb6" style="background: #fdffb6;"></div>
+                <div class="color-option" data-color="#caffbf" style="background: #caffbf;"></div>
+                <div class="color-option" data-color="#9bf6ff" style="background: #9bf6ff;"></div>
+                <div class="color-option" data-color="#a0c4ff" style="background: #a0c4ff;"></div>
+                <div class="color-option" data-color="#bdb2ff" style="background: #bdb2ff;"></div>
+                <div class="color-option" data-color="#ffc6ff" style="background: #ffc6ff;"></div>
+                <div class="color-option" data-color="#ffffff" style="background: #ffffff;"></div>
+                <div class="color-option" data-color="#808080" style="background: #808080;"></div>
             </div>
-            <button id="sendBtn">Отправить</button>
         </div>
 
-        <div id="entriesList" class="entries-list">
-            <!-- Entries will appear here -->
-            <div class="loading">Загрузка данных...</div>
+        <!-- Chat Area -->
+        <div id="chatWindow" class="chat-window">
+            <div class="loading">Загрузка чата...</div>
         </div>
+
+        <!-- Input Area -->
+        <div class="input-area">
+            <!-- Quick Buttons -->
+            <div class="quick-buttons">
+                <button type="button" class="quick-btn">ПЭ-ПЭ</button>
+                <button type="button" class="quick-btn">Шнене</button>
+                <button type="button" class="quick-btn">Фа</button>
+                <button type="button" class="quick-btn">Вотафа</button>
+            </div>
+
+            <div class="message-box">
+                <input type="text" id="messageInput" placeholder="Сообщение..." autocomplete="off">
+                <button id="sendBtn">➤</button>
+            </div>
+        </div>
+
     </div>
 
-    <!-- Main Application Logic (and Firebase init inside) -->
     <script type="module" src="app.js"></script>
 </body>
+
 </html>

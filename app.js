@@ -1,115 +1,168 @@
 import { db } from './firebase-config.js';
 import { collection, addDoc, onSnapshot, query, orderBy, serverTimestamp, deleteDoc, doc } from "https://www.gstatic.com/firebasejs/12.7.0/firebase-firestore.js";
 
-const noteInput = document.getElementById('noteInput');
-const scoreInput = document.getElementById('scoreInput');
-const statusInput = document.getElementById('statusInput');
+// DOM Elements
+const usernameInput = document.getElementById('usernameInput');
+const colorOptions = document.querySelectorAll('.color-option');
+const chatWindow = document.getElementById('chatWindow');
+const messageInput = document.getElementById('messageInput');
 const sendBtn = document.getElementById('sendBtn');
-const entriesList = document.getElementById('entriesList');
+const quickBtns = document.querySelectorAll('.quick-btn');
 
-// --- 1. Добавление записи (WRITE) ---
-sendBtn.addEventListener('click', async () => {
-    const text = noteInput.value;
-    const number = scoreInput.value;
-    const bool = statusInput.checked;
+// State
+let selectedColor = '#ffffff'; // Default
 
-    if (!text && !number) {
-        alert("Введите хотя бы текст или число!");
-        return;
-    }
+// --- 1. LOCAL STORAGE & INITIALIZATION ---
 
-    try {
-        sendBtn.disabled = true;
-        sendBtn.textContent = "Отправка...";
+// Load saved data
+const savedName = localStorage.getItem('chat_username');
+const savedColor = localStorage.getItem('chat_color');
 
-        await addDoc(collection(db, "mood_logs"), {
-            text: text,
-            number: Number(number),
-            bool: bool,
-            timestamp: serverTimestamp() // Время сервера
-        });
+if (savedName) usernameInput.value = savedName;
+if (savedColor) {
+    selectedColor = savedColor;
+    updateColorSelection(selectedColor);
+} else {
+    // Select first color by default if nothing saved
+    updateColorSelection(selectedColor);
+}
 
-        // Очистка формы
-        noteInput.value = '';
-        scoreInput.value = '';
-        statusInput.checked = false;
-
-    } catch (e) {
-        console.error("Ошибка при добавлении: ", e);
-        alert("Ошибка отправки! См. консоль. Возможно, нужно создать базу данных в Firestore Console.");
-    } finally {
-        sendBtn.disabled = false;
-        sendBtn.textContent = "Отправить";
-    }
+// Save name on change
+usernameInput.addEventListener('input', (e) => {
+    localStorage.setItem('chat_username', e.target.value);
 });
 
-// --- 2. Чтение и отображение (READ / REALTIME) ---
-const q = query(collection(db, "mood_logs"), orderBy("timestamp", "desc"));
+// Color selection logic
+colorOptions.forEach(option => {
+    option.addEventListener('click', () => {
+        const color = option.getAttribute('data-color');
+        selectedColor = color;
+        localStorage.setItem('chat_color', color);
+        updateColorSelection(color);
+    });
+});
+
+function updateColorSelection(activeColor) {
+    colorOptions.forEach(opt => {
+        if (opt.getAttribute('data-color') === activeColor) {
+            opt.classList.add('selected');
+        } else {
+            opt.classList.remove('selected');
+        }
+    });
+}
+
+// --- 2. QUICK BUTTONS ---
+
+quickBtns.forEach(btn => {
+    btn.addEventListener('click', () => {
+        const textToAdd = btn.textContent;
+        const currentText = messageInput.value;
+
+        // Если поле не пустое и не заканчивается пробелом, добавляем пробел
+        if (currentText.length > 0 && !currentText.endsWith(' ')) {
+            messageInput.value += ' ' + textToAdd;
+        } else {
+            messageInput.value += textToAdd;
+        }
+
+        messageInput.focus();
+    });
+});
+
+// --- 3. FIREBASE CHAT LOGIC ---
+
+// Send Message
+async function sendMessage() {
+    const text = messageInput.value.trim();
+    const username = usernameInput.value.trim() || 'Аноним';
+
+    if (!text) return;
+
+    try {
+        messageInput.disabled = true;
+        await addDoc(collection(db, "chat_messages"), {
+            text: text,
+            user: username,
+            color: selectedColor,
+            timestamp: serverTimestamp()
+        });
+        messageInput.value = '';
+    } catch (e) {
+        console.error("Error sending message:", e);
+        alert("Ошибка отправки сообщения (проверьте интернет)");
+    } finally {
+        messageInput.disabled = false;
+        messageInput.focus();
+    }
+}
+
+sendBtn.addEventListener('click', sendMessage);
+messageInput.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') sendMessage();
+});
+
+// Read Messages
+const q = query(collection(db, "chat_messages"), orderBy("timestamp", "asc"));
 
 onSnapshot(q, (snapshot) => {
-    entriesList.innerHTML = ''; // Очищаем список перед перерисовкой
+    chatWindow.innerHTML = '';
 
     snapshot.forEach((docSnap) => {
         const data = docSnap.data();
         const id = docSnap.id;
+        const el = document.createElement('div');
+        el.className = 'message-bubble';
 
-        // Форматирование даты
-        let dateStr = "---";
+        el.style.backgroundColor = data.color || '#fff';
+
+        const isDark = data.color === '#808080' || data.color === '#000000';
+        el.style.color = isDark ? '#fff' : '#000';
+
+        // Форматирование времени
+        let timeStr = "";
         if (data.timestamp) {
             const date = data.timestamp.toDate();
-            dateStr = date.toLocaleString('ru-RU', {
-                day: '2-digit', month: '2-digit', year: '2-digit',
-                hour: '2-digit', minute: '2-digit', second: '2-digit'
-            });
+            timeStr = date.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
         }
 
-        // Создаем элемент списка
-        const el = document.createElement('div');
-        el.className = 'entry-item';
         el.innerHTML = `
-            <div class="entry-content">
-                <span class="entry-meta">${dateStr}</span>
-                <span class="entry-data">
-                    ${data.text ? `<b>${escapeHtml(data.text)}</b>` : ''} 
-                    ${data.number ? `[Число: ${data.number}]` : ''} 
-                    ${data.bool ? '<span style="color: #4caf50;">(✔ Активно)</span>' : '<span style="color: #f44336;">(✘ Нет)</span>'}
-                </span>
+            <button class="delete-ctx-btn" data-id="${id}">×</button>
+            <div class="message-header">
+                <span class="message-author">${escapeHtml(data.user)}</span>
+                <span class="message-time">${timeStr}</span>
             </div>
-            <button class="delete-btn" data-id="${id}" title="Удалить">✕</button>
+            <div class="message-content">${escapeHtml(data.text)}</div>
         `;
-        entriesList.appendChild(el);
+
+        chatWindow.appendChild(el);
     });
 
+    chatWindow.scrollTop = chatWindow.scrollHeight;
+
     if (snapshot.empty) {
-        entriesList.innerHTML = '<div class="loading">Записей пока нет</div>';
+        chatWindow.innerHTML = '<div class="loading">Нет сообщений. Напишите первое!</div>';
     }
-}, (error) => {
-    console.error("Ошибка при получении данных:", error);
-    entriesList.innerHTML = `<div class="loading" style="color: red">Ошибка доступа к базе данных. <br>Проверьте, создана ли база в консоли Firestore.</div>`;
 });
 
-// Функция удаления (опционально, для удобства)
-entriesList.addEventListener('click', async (e) => {
-    if (e.target.classList.contains('delete-btn')) {
+// Удаление сообщения
+chatWindow.addEventListener('click', async (e) => {
+    if (e.target.classList.contains('delete-ctx-btn')) {
+        e.stopPropagation(); // Чтобы не триггерить другие клики если будут
         const id = e.target.getAttribute('data-id');
-        if (confirm('Удалить эту запись?')) {
+
+        if (confirm("Вотафа, вы уверены что хотите удалить, Шнене, пэ-пэ")) {
             try {
-                await deleteDoc(doc(db, "mood_logs", id));
+                await deleteDoc(doc(db, "chat_messages", id));
             } catch (err) {
                 console.error("Ошибка удаления:", err);
-                alert("Не удалось удалить.");
+                alert("Не удалось удалить (возможно нет прав или ошибка сети).");
             }
         }
     }
 });
 
-// Защита от XSS
 function escapeHtml(text) {
     if (!text) return text;
-    return text
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;")
-        .replace(/"/g, "&quot;")
-        .replace(/'/g, "&#039;");
+    return text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 }
